@@ -612,11 +612,18 @@ export default function RunnerDashboard({ user, onLogout }) {
   ////////////////////////////////////////////////////////
   // FETCH RUNS
   ////////////////////////////////////////////////////////
+  const runsRequestGenerationRef = useRef(0);
+
   async function fetchRuns() {
+    const generation = ++runsRequestGenerationRef.current;
+    const isCurrent = () =>
+      generation === runsRequestGenerationRef.current;
     setRunsLoading(true);
 
     try {
       const res = await apiRequest("/api/runs");
+
+      if (!isCurrent()) return;
 
       if (res.success) {
         setRuns(() => {
@@ -641,11 +648,14 @@ export default function RunnerDashboard({ user, onLogout }) {
         setRunsError("Something went wrong.");
       }
     } catch (err) {
+      if (!isCurrent()) return;
       console.error("Fetch runs error:", err);
       const failure = classifyTransientFailure(err);
       setRunsError(failure.message);
     } finally {
-      setRunsLoading(false);
+      if (isCurrent()) {
+        setRunsLoading(false);
+      }
     }
   }
 
@@ -655,7 +665,72 @@ export default function RunnerDashboard({ user, onLogout }) {
   useEffect(() => {
     if (!user?.id) return;
 
-    socket.emit("join.runner", user.id);
+    let disposed = false;
+    let refreshTimer = null;
+    let refreshInFlight = false;
+    let refreshPending = false;
+
+    const scheduleAuthorizedRefresh = () => {
+      if (disposed) return;
+
+      refreshPending = true;
+
+      if (refreshInFlight || refreshTimer !== null) {
+        return;
+      }
+
+      refreshTimer = setTimeout(async () => {
+        refreshTimer = null;
+
+        if (disposed || !refreshPending) return;
+
+        refreshPending = false;
+        refreshInFlight = true;
+
+        try {
+          await fetchRuns();
+        } finally {
+          refreshInFlight = false;
+
+          if (!disposed && refreshPending) {
+            scheduleAuthorizedRefresh();
+          }
+        }
+      }, 250);
+    };
+
+    let connectionGeneration = 0;
+
+    const handleSocketConnect = () => {
+      const generation = ++connectionGeneration;
+
+      socket.timeout(5000).emit(
+        "join.runner",
+        user.id,
+        (error, result) => {
+          if (
+            disposed ||
+            generation !== connectionGeneration ||
+            !socket.connected
+          ) {
+            return;
+          }
+
+          // Legacy servers may join without acknowledging.
+          // HTTP reconciliation does not grant socket access.
+          if (error) {
+            scheduleAuthorizedRefresh();
+            return;
+          }
+
+          if (result?.ok !== true) {
+            return;
+          }
+
+          scheduleAuthorizedRefresh();
+        }
+      );
+    };
 
     setRuns([]); // ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ‚Â¥ CLEAN RESET
 
@@ -684,6 +759,8 @@ export default function RunnerDashboard({ user, onLogout }) {
 
         return [incomingRun, ...prev];
       });
+
+      scheduleAuthorizedRefresh();
     };
 
     const handleRunUpdated = (data) => {
@@ -697,6 +774,8 @@ export default function RunnerDashboard({ user, onLogout }) {
             : r
         )
       );
+
+      scheduleAuthorizedRefresh();
     };
 
     const handleRunUnavailable = (data) => {
@@ -725,11 +804,29 @@ export default function RunnerDashboard({ user, onLogout }) {
     socket.on("run.offer", handleRunOffer);
     socket.on("run.updated", handleRunUpdated);
     socket.on("run.unavailable", handleRunUnavailable);
+    socket.on("connect", handleSocketConnect);
+
+    if (socket.connected) {
+      handleSocketConnect();
+    } else {
+      socket.connect();
+    }
 
     return () => {
       socket.off("run.offer", handleRunOffer);
       socket.off("run.updated", handleRunUpdated);
       socket.off("run.unavailable", handleRunUnavailable);
+      disposed = true;
+      runsRequestGenerationRef.current += 1;
+      refreshPending = false;
+
+      if (refreshTimer !== null) {
+        clearTimeout(refreshTimer);
+        refreshTimer = null;
+      }
+
+      socket.off("connect", handleSocketConnect);
+      socket.disconnect();
     };
   }, [user?.id]);
 

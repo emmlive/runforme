@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import AuthLayout from "./components/auth/AuthLayout";
+import AuthFeedback from "./components/auth/AuthFeedback";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5050";
 
@@ -8,25 +10,28 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("requester");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
-  /* =========================================
-     🔐 AUTO REDIRECT IF ALREADY LOGGED IN
-  ========================================= */
   useEffect(() => {
     const token = localStorage.getItem("token");
 
     if (token) {
-      console.log("🔁 Existing session found → redirecting");
       window.location.href = "/";
     }
   }, []);
 
-  /* =========================================
-     🔐 LOGIN HANDLER (HARDENED)
-  ========================================= */
-  const handleLogin = async () => {
+  const handleLogin = async (event) => {
+    event.preventDefault();
+
+    if (loading) {
+      return;
+    }
+
+    setError("");
+
     if (!email || !password) {
-      alert("Please enter email and password");
+      setError("Please enter email and password");
       return;
     }
 
@@ -43,65 +48,105 @@ export default function Login() {
         throw new Error("No token received");
       }
 
-      /* ✅ STORE TOKEN (CRITICAL) */
       localStorage.setItem("token", res.data.token);
-
-      console.log("✅ Login success");
-
-      /* ✅ HARD RELOAD TO INITIALIZE APP STATE */
       window.location.href = "/";
-    } catch (err) {
-      console.error("❌ Login error:", err);
-      alert("Login failed. Check credentials.");
+    } catch {
+      setError("Login failed. Check credentials.");
     } finally {
       setLoading(false);
     }
   };
 
-  /* =========================================
-     UI
-  ========================================= */
-
   return (
-    <div style={{ padding: 40 }}>
-      <h2>Login</h2>
+    <AuthLayout
+      title="Welcome back."
+      description="Your errands. Your time. Your RUNFORME."
+      footer={
+        <>
+          New to RUNFORME? <a href="/signup">Sign up</a>
+        </>
+      }
+    >
+      <form
+        className="rf-auth-form"
+        onSubmit={handleLogin}
+        noValidate
+        aria-busy={loading}
+      >
+        <AuthFeedback message={error} />
 
-      <input
-        placeholder="Email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-      <br /><br />
+        <div className="rf-auth-field">
+          <label htmlFor="login-email">Email address</label>
+          <input
+            id="login-email"
+            className="rf-auth-input"
+            type="email"
+            name="email"
+            autoComplete="username"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={loading}
+            required
+          />
+        </div>
 
-      <input
-        placeholder="Password"
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <br /><br />
+        <div className="rf-auth-field">
+          <label htmlFor="login-password">Password</label>
 
-      <select value={role} onChange={(e) => setRole(e.target.value)}>
-        <option value="requester">Requester</option>
-        <option value="runner">Runner</option>
-      </select>
+          <div className="rf-auth-password">
+            <input
+              id="login-password"
+              className="rf-auth-input"
+              type={showPassword ? "text" : "password"}
+              name="password"
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={loading}
+              required
+            />
 
-      <br /><br />
+            <button
+              type="button"
+              className="rf-auth-password-toggle"
+              aria-controls="login-password"
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword(!showPassword)}
+              disabled={loading}
+            >
+              Show password
+            </button>
+          </div>
+        </div>
 
-      <button onClick={handleLogin} disabled={loading}>
-        {loading ? "Logging in..." : "Login"}
-      </button>
+        <div className="rf-auth-field">
+          <label htmlFor="login-role">Account type</label>
+          <select
+            id="login-role"
+            className="rf-auth-input rf-auth-select"
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
+            disabled={loading}
+          >
+            <option value="requester">Requester</option>
+            <option value="runner">Runner</option>
+          </select>
+        </div>
 
-      <p>
+        <div className="rf-auth-recovery-link">
+          <a href="/forgot-password">Forgot password?</a>
+        </div>
 
-        New to RUNFORME? <a href="/signup">Sign up</a>
-
-      </p>
-
-
-      <p>
-        <a href="/forgot-password">Forgot password?</a>
-      </p>
-    </div>
+        <button
+          className="rf-auth-submit"
+          type="submit"
+          disabled={loading}
+        >
+          {loading ? "Signing in..." : "Sign in"}
+        </button>
+      </form>
+    </AuthLayout>
   );
 }

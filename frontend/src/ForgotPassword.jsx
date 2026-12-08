@@ -1,5 +1,7 @@
 import { useState } from "react";
 import axios from "axios";
+import AuthLayout from "./components/auth/AuthLayout";
+import AuthFeedback from "./components/auth/AuthFeedback";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5050";
 const NEUTRAL_MESSAGE =
@@ -10,8 +12,10 @@ export default function ForgotPassword() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  const handleSubmit = async () => {
-    if (!email) {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    if (!email || loading) {
       return;
     }
 
@@ -27,32 +31,46 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div style={{ padding: 40 }}>
-      <h2>Forgot Password</h2>
-      <p>
-        Enter the email address associated with your account.
-      </p>
+    <AuthLayout
+      title="Recover your account"
+      description="Enter your email address to receive secure password reset instructions."
+      footer={<a href="/">Back to sign in</a>}
+    >
+      <form
+        className="rf-auth-form"
+        onSubmit={handleSubmit}
+        aria-busy={loading}
+        noValidate
+      >
+        <div className="rf-auth-field">
+          <label htmlFor="recovery-email">Email address</label>
 
-      <input
-        placeholder="Email"
-        type="email"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-      />
+          <input
+            id="recovery-email"
+            name="email"
+            className="rf-auth-input"
+            placeholder="you@example.com"
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            disabled={loading}
+            required
+          />
+        </div>
 
-      <br /><br />
+        <button
+          className="rf-auth-submit"
+          type="submit"
+          disabled={loading || !email}
+        >
+          {loading ? "Sending..." : "Send reset instructions"}
+        </button>
 
-      <button onClick={handleSubmit} disabled={loading || !email}>
-        {loading ? "Sending..." : "Send reset instructions"}
-      </button>
-
-      {message ? (
-        <p>{message}</p>
-      ) : null}
-
-      <p>
-        <a href="/">Back to login</a>
-      </p>
-    </div>
+        {message ? (
+          <AuthFeedback tone="notice" message={message} />
+        ) : null}
+      </form>
+    </AuthLayout>
   );
 }

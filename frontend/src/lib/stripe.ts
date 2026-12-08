@@ -1,4 +1,4 @@
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe } from "@stripe/stripe-js/pure";
 import { initializeStripe } from "./stripeInitialization.js";
 
 const publishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;

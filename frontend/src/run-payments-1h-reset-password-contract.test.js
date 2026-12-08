@@ -92,9 +92,52 @@ test("ResetPassword provides new-password and confirmation fields", () => {
     "ResetPassword must track password confirmation"
   );
 
-  assert.ok(
-    source.includes('type="password"'),
-    "ResetPassword password fields must use password inputs"
+  assert.match(
+    source,
+    /const\s+\[showPassword,\s*setShowPassword\]\s*=\s*useState\(false\)/,
+    "New password visibility must default to masked"
+  );
+
+  assert.match(
+    source,
+    /const\s+\[showConfirmation,\s*setShowConfirmation\]\s*=\s*useState\(false\)/,
+    "Confirmation password visibility must default to masked"
+  );
+
+  assert.match(
+    source,
+    /<input\b[^>]*name="newPassword"[^>]*type=\{showPassword\s*\?\s*"text"\s*:\s*"password"\}/,
+    "New password field must remain masked unless explicitly revealed"
+  );
+
+  assert.match(
+    source,
+    /<input\b[^>]*name="confirmPassword"[^>]*type=\{showConfirmation\s*\?\s*"text"\s*:\s*"password"\}/,
+    "Confirmation field must remain masked unless explicitly revealed"
+  );
+
+  assert.match(
+    source,
+    /<button\b[^>]*type="button"[^>]*aria-controls="reset-password"[^>]*aria-pressed=\{showPassword\}[^>]*onClick=\{\(\)\s*=>\s*setShowPassword\(!showPassword\)\}/,
+    "New password visibility must have an accessible explicit toggle"
+  );
+
+  assert.match(
+    source,
+    /<button\b[^>]*type="button"[^>]*aria-controls="reset-confirmation"[^>]*aria-pressed=\{showConfirmation\}[^>]*onClick=\{\(\)\s*=>\s*setShowConfirmation\(!showConfirmation\)\}/,
+    "Confirmation visibility must have an accessible explicit toggle"
+  );
+
+  assert.equal(
+    (source.match(/autoComplete="new-password"/g) || []).length,
+    2,
+    "Both fields must support password-manager autocomplete"
+  );
+
+  assert.match(
+    source,
+    /setNewPassword\(""\);\s*setConfirmPassword\(""\);\s*setShowPassword\(false\);\s*setShowConfirmation\(false\);\s*setCompleted\(true\);/,
+    "Successful recovery must clear passwords and restore masking"
   );
 });
 
