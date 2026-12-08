@@ -1,0 +1,385 @@
+/* RUN-UI-2A: Scoped authentication design foundation */
+
+.rf-auth-shell,
+.rf-auth-shell * {
+  box-sizing: border-box;
+}
+
+.rf-auth-shell {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 32px 20px;
+  color-scheme: light;
+  color: var(--rf-color-ink, #0f172a);
+  font-family: var(--rf-font-sans, system-ui, sans-serif);
+  background:
+    radial-gradient(
+      ellipse at top left,
+      rgba(99, 102, 241, 0.09),
+      transparent 48%
+    ),
+    radial-gradient(
+      ellipse at top right,
+      rgba(14, 165, 233, 0.10),
+      transparent 48%
+    ),
+    #f6f8fc;
+}
+
+.rf-auth-container {
+  width: 100%;
+  max-width: 460px;
+  min-width: 0;
+}
+
+.rf-auth-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.rf-auth-brand__mark {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--rf-color-primary, #0f172a);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.rf-auth-brand__name {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.rf-auth-card {
+  width: 100%;
+  min-width: 0;
+  padding: 36px;
+  border: 1px solid var(--rf-color-border, #e2e8f0);
+  border-radius: var(--rf-radius-2xl, 24px);
+  background: var(--rf-color-surface, #ffffff);
+  box-shadow: var(
+    --rf-shadow-card,
+    0 16px 48px rgba(15, 23, 42, 0.08)
+  );
+}
+
+.rf-auth-heading {
+  margin-bottom: 28px;
+}
+
+.rf-auth-heading h1 {
+  margin: 0 0 10px;
+  color: var(--rf-color-ink, #0f172a);
+  font-size: clamp(25px, 5vw, 32px);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+
+.rf-auth-heading p {
+  margin: 0;
+  color: var(--rf-color-muted, #64748b);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.rf-auth-form {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.rf-auth-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rf-auth-field label {
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.rf-auth-input {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  padding: 12px 14px;
+  border: 1px solid var(--rf-color-border, #dbe3ef);
+  border-radius: var(--rf-radius-lg, 12px);
+  background: #fff;
+  color: var(--rf-color-ink, #0f172a);
+  font: inherit;
+  font-size: 16px;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+
+.rf-auth-input::placeholder {
+  color: #64748b;
+}
+
+.rf-auth-input:focus-visible {
+  border-color: #0ea5e9;
+  outline: 3px solid rgba(14, 165, 233, 0.3);
+  outline-offset: 1px;
+}
+
+.rf-auth-input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.rf-auth-submit {
+  width: 100%;
+  min-height: 50px;
+  border: 0;
+  border-radius: var(--rf-radius-lg, 12px);
+  background: var(--rf-color-primary, #0f172a);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rf-auth-submit:hover:not(:disabled) {
+  background: var(--rf-color-primary-hover, #1e293b);
+}
+
+.rf-auth-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.rf-auth-feedback {
+  padding: 13px 15px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.rf-auth-feedback--error {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.rf-auth-feedback--notice {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+
+.rf-auth-footer {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+  color: var(--rf-color-muted, #64748b);
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.rf-auth-shell a {
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.rf-auth-shell a:hover {
+  text-decoration: underline;
+}
+
+.rf-auth-trust {
+  margin: 22px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .rf-auth-shell {
+    align-items: start;
+    padding: 36px 16px 24px;
+  }
+
+  .rf-auth-card {
+    padding: 25px 20px;
+  }
+
+  .rf-auth-brand {
+    margin-bottom: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rf-auth-shell * {
+    transition: none;
+  }
+}
+
+
+/* RUN-UI-2A: Password visibility and role controls */
+
+.rf-auth-password {
+  position: relative;
+  min-width: 0;
+}
+
+.rf-auth-password .rf-auth-input {
+  padding-right: 126px;
+}
+
+.rf-auth-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rf-auth-password-toggle:hover:not(:disabled),
+.rf-auth-password-toggle[aria-pressed="true"] {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.rf-auth-password-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.rf-auth-select {
+  appearance: auto;
+  cursor: pointer;
+}
+
+.rf-auth-recovery-link {
+  font-size: 14px;
+  text-align: right;
+}
+
+
+/* RUN-UI-2A: Official Motion R brand */
+
+.rf-auth-brand__logo {
+  display: block;
+  width: min(100%, 260px);
+  height: auto;
+  object-fit: contain;
+}
+
+@media (max-width: 560px) {
+  .rf-auth-brand__logo {
+    width: min(100%, 230px);
+  }
+}
+
+
+/* RUN-UI-2A: Premium registration controls */
+
+.rf-auth-guidance {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.rf-auth-role-group {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.rf-auth-role-group legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.rf-auth-role-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rf-auth-role-option {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  border: 2px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.rf-auth-role-option:has(input:checked) {
+  border-color: #0284c7;
+  background: #f0f9ff;
+}
+
+.rf-auth-role-option:has(input:focus-visible) {
+  outline: 3px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
+.rf-auth-role-option input {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: #0284c7;
+}
+
+.rf-auth-role-option strong {
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.rf-auth-role-option span {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+.rf-auth-role-group:disabled {
+  opacity: 0.65;
+}
+
+.rf-auth-shell .rf-auth-submit-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+@media (max-width: 360px) {
+  .rf-auth-role-options {
+    grid-template-columns: 1fr;
+  }
+}

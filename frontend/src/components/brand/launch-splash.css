@@ -1,0 +1,137 @@
+/* RUNFORME Motion R launch experience */
+
+.rf-launch-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at center,
+      #122b49 0%,
+      #071426 68%
+    );
+  color: #ffffff;
+  color-scheme: dark;
+  font-family: var(--rf-font-sans, system-ui, sans-serif);
+}
+
+.rf-launch-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.rf-launch-icon {
+  display: block;
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  animation: rf-launch-enter 500ms
+    cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.rf-launch-wordmark {
+  margin-top: 22px;
+  font-size: clamp(26px, 7vw, 34px);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  animation: rf-launch-fade 400ms
+    ease 200ms both;
+}
+
+.rf-launch-tagline {
+  margin: 12px 0 0;
+  color: #b4c5da;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  animation: rf-launch-fade 350ms
+    ease 350ms both;
+}
+
+.rf-launch-accent {
+  width: 58px;
+  height: 3px;
+  margin-top: 26px;
+  border-radius: 999px;
+  background: #00c5ed;
+  box-shadow: 0 0 18px #00c5ed55;
+  animation: rf-launch-line 450ms
+    ease 400ms both;
+}
+
+@keyframes rf-launch-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-28px) scale(0.82);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes rf-launch-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rf-launch-line {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rf-launch-icon,
+  .rf-launch-wordmark,
+  .rf-launch-tagline,
+  .rf-launch-accent {
+    animation: none;
+  }
+}
+
+
+/* RUN-UI-2A: Extended brand reveal and smooth exit */
+
+.rf-launch-splash {
+  animation: rf-launch-exit 400ms ease 3100ms both;
+}
+
+@keyframes rf-launch-exit {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rf-launch-splash {
+    animation: none;
+  }
+}
