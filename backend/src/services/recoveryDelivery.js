@@ -1,3 +1,5 @@
+const { renderRecoveryEmail } = require("./recoveryEmailTemplate");
+
 function normalize(value) {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -52,6 +54,7 @@ function createProductionRecoveryDelivery({
           from: normalizedFromEmail,
           to: [recipient],
           subject: "Reset your RUNFORME password",
+          html: renderRecoveryEmail({ resetUrl: url, expiresAt }),
           text: [
             "A password reset was requested for your RUNFORME account.",
             "",

@@ -73,7 +73,6 @@ router.post("/status", auth, async (req, res) => {
     const io = req.app.get("io");
 
     if (io) {
-      io.emit("runner.status", payload);
       io.to(`runner:${req.user.id}`).emit("runner.status.updated", payload);
 
       releasedOffers.forEach(({ run, offer }) => {
@@ -140,7 +139,6 @@ router.post("/location", auth, async (req, res) => {
     const io = req.app.get("io");
 
     if (io) {
-      io.emit("runner.location", payload);
       io.to(`runner:${req.user.id}`).emit("runner.location.updated", payload);
     }
 

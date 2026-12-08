@@ -21,6 +21,17 @@ if (process.env.NODE_ENV === "production") {
 const http = require("http");
 const { Server } = require("socket.io");
 const app = require("./app");
+const prisma = require("./config/db");
+const {
+  createSocketAuthorization,
+} = require("./services/socketAuthorization");
+const {
+  installSocketSecurityGateway,
+  installSocketSessionMonitor,
+} = require("./services/socketSecurityGateway");
+const {
+  createSocketJwtVerifier,
+} = require("./services/socketJwtVerifier");
 const { corsOrigin } = require("./config/cors");
 
 const PORT = Number(process.env.PORT) || 5050;
@@ -41,34 +52,39 @@ const io = new Server(server, {
   },
 });
 
-io.on("connection", (socket) => {
-  console.log(`📡 Socket connected: ${socket.id}`);
-
-  socket.on("join.runner", (runnerId) => {
-    if (!runnerId) return;
-    socket.join(`runner:${runnerId}`);
-    console.log(`🏃 Runner joined room runner:${runnerId}`);
-  });
-
-  socket.on("join.requester", (requesterId) => {
-    if (!requesterId) return;
-    socket.join(`requester:${requesterId}`);
-    console.log(`🙋 Requester joined room requester:${requesterId}`);
-  });
-
-  socket.on("join.run", (runId) => {
-    if (!runId) return;
-    socket.join(`run:${runId}`);
-    console.log(`🗺️ Socket joined run room run:${runId}`);
-  });
-
-  socket.on("disconnect", () => {
-    console.log(`❌ Socket disconnected: ${socket.id}`);
-  });
+const socketAuthorization = createSocketAuthorization({
+  verifyToken: createSocketJwtVerifier(process.env.JWT_SECRET),
+  prisma,
 });
 
+installSocketSecurityGateway(io, socketAuthorization);
+installSocketSessionMonitor(io, socketAuthorization);
+
+
 // Make io available inside routes
-app.set("io", io);
+const {
+  createSocketEventAuthorization,
+} = require("./services/socketEventAuthorization");
+
+const {
+  createSecureSocketDelivery,
+  createSecureSocketEmitter,
+} = require("./services/secureSocketDelivery");
+
+const socketEventAuthorization =
+  createSocketEventAuthorization({ prisma });
+
+const secureSocketDelivery =
+  createSecureSocketDelivery({
+    io,
+    authorization: socketAuthorization,
+    eventAuthorization: socketEventAuthorization,
+  });
+
+app.set(
+  "io",
+  createSecureSocketEmitter(secureSocketDelivery)
+);
 
 // ============================
 // START SERVER
