@@ -699,17 +699,31 @@ export default function RunnerDashboard({ user, onLogout }) {
       }, 250);
     };
 
+    let connectionGeneration = 0;
+
     const handleSocketConnect = () => {
+      const generation = ++connectionGeneration;
+
       socket.timeout(5000).emit(
         "join.runner",
         user.id,
         (error, result) => {
           if (
             disposed ||
-            error ||
-            result?.ok !== true ||
+            generation !== connectionGeneration ||
             !socket.connected
           ) {
+            return;
+          }
+
+          // Legacy servers may join without acknowledging.
+          // HTTP reconciliation does not grant socket access.
+          if (error) {
+            scheduleAuthorizedRefresh();
+            return;
+          }
+
+          if (result?.ok !== true) {
             return;
           }
 

@@ -27,7 +27,7 @@ test("runner room registration requires acknowledgement", () => {
   );
 });
 
-test("failed room registration does not schedule refresh", () => {
+test("explicit room registration denial remains guarded", () => {
   assert.match(
     socketBlock,
     /result\?\.ok !== true/

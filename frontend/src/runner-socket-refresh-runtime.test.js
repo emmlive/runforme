@@ -197,14 +197,75 @@ test("rejected room acknowledgement schedules no refresh", () => {
   f.cleanup();
 });
 
-test("room acknowledgement timeout schedules no refresh", () => {
+test("legacy acknowledgement timeout reconciles through HTTP", async () => {
   const f = fixture();
 
   f.acknowledge(new Error("Synthetic timeout"));
 
-  assert.equal(f.timers.size, 0);
+  assert.equal(f.timers.size, 1);
+
+  await f.flushTimer();
+
+  assert.equal(f.state.fetchCalls, 2);
 
   f.cleanup();
+});
+
+test("legacy reconnect reconciles missed updates through HTTP", async () => {
+  const f = fixture();
+
+  f.acknowledge(new Error("Synthetic timeout"));
+  await f.flushTimer();
+
+  f.socket.disconnect();
+  f.socket.connect();
+
+  f.acknowledge(new Error("Synthetic timeout"));
+  await f.flushTimer();
+
+  assert.equal(f.state.fetchCalls, 3);
+
+  f.cleanup();
+});
+
+test("disconnected socket timeout cannot schedule refresh", () => {
+  const f = fixture();
+
+  f.socket.disconnect();
+  f.acknowledge(new Error("Synthetic timeout"));
+
+  assert.equal(f.timers.size, 0);
+  assert.equal(f.state.fetchCalls, 1);
+
+  f.cleanup();
+});
+
+test("obsolete connection acknowledgement cannot schedule refresh", () => {
+  const f = fixture();
+  const previous = f.state.acknowledgement;
+
+  f.socket.disconnect();
+  f.socket.connect();
+
+  previous(new Error("Synthetic timeout"));
+
+  assert.equal(f.timers.size, 0);
+
+  f.acknowledge(null, { ok: true });
+
+  assert.equal(f.timers.size, 1);
+
+  f.cleanup();
+});
+
+test("legacy acknowledgement timeout after cleanup is ignored", () => {
+  const f = fixture();
+
+  f.cleanup();
+  f.acknowledge(new Error("Synthetic timeout"));
+
+  assert.equal(f.timers.size, 0);
+  assert.equal(f.state.fetchCalls, 1);
 });
 
 test("reconnection schedules authorized HTTP synchronization", async () => {
