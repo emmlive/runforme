@@ -15,7 +15,7 @@
 .rf-account-menu button:focus-visible,.rf-account-menu a:focus-visible,.rf-account-menu input:focus-visible,.rf-account-menu select:focus-visible{outline:3px solid var(--rf-menu-accent);outline-offset:3px}
 .rf-menu-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .rf-account-menu .rf-menu-row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:0;padding:14px 16px;overflow-wrap:anywhere}
-.rf-menu-row+.rf-menu-row{border-top:1px solid var(--rf-menu-line)}
+.rf-account-menu .rf-menu-row+.rf-menu-row{border-top:1px solid var(--rf-menu-line)}
 .rf-menu-row:hover,.rf-menu-quick button:hover{box-shadow:inset 0 0 0 2px var(--rf-menu-accent)}
 .rf-account-menu .rf-menu-signout{color:#b91c1c}
 .rf-account-menu[data-theme="dark"] .rf-menu-signout{color:#fca5a5}
@@ -30,3 +30,11 @@
 .rf-account-menu[data-reduced-motion="true"] *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){.rf-account-menu *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:360px){.rf-menu-quick{grid-template-columns:1fr}.rf-menu-control{flex-wrap:wrap}}
+
+.rf-account-details{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px 12px;margin:0;overflow-wrap:anywhere}
+.rf-account-details dt{color:var(--rf-menu-muted)}
+.rf-account-details dd{margin:0;font-weight:600}
+.rf-menu-profile-form{display:grid;gap:12px;min-width:0}
+.rf-menu-profile-form input{width:100%;margin-top:8px}
+.rf-account-menu button:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:480px){.rf-account-details{grid-template-columns:1fr;gap:4px}.rf-account-details dd{margin-bottom:10px}}
