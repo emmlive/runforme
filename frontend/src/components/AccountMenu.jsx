@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { apiRequest } from "../api/client";
 import "./AccountMenu.css";
 
 const INVITE_URL = "https://runforme-frontend.onrender.com";
@@ -37,9 +38,44 @@ export default function AccountMenu({ role, userId, onLogout, onRefresh, onHisto
   const key = preferenceKey(userId);
   const [preferences, setPreferences] = useState(() => readPreferences(key));
   const [feedback, setFeedback] = useState("");
+  const [account, setAccount] = useState(null);
+  const [accountState, setAccountState] = useState("idle");
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const [revoking, setRevoking] = useState(false);
+  const revokeLock = useRef(false);
+  async function loadAccount() {
+    setAccountState("loading");
+    setAccount(null);
+    try {
+      const data = await apiRequest("/api/auth/account");
+      if (!data?.account || data.account.id !== userId) throw new Error("Account unavailable");
+      setAccount(data.account);
+      setAccountState("ready");
+    } catch {
+      setAccountState("error");
+    }
+  }
+  async function revokeAllSessions() {
+    if (!confirmRevoke || revokeLock.current) return;
+    revokeLock.current = true;
+    setRevoking(true);
+    try {
+      const data = await apiRequest("/api/auth/account/revoke-sessions", { method: "POST" });
+      if (!data?.revoked) throw new Error("Revocation not confirmed");
+      onLogout();
+    } catch {
+      setFeedback("Session revocation could not be confirmed. Sign out locally or try again.");
+    } finally {
+      revokeLock.current = false;
+      setRevoking(false);
+      setConfirmRevoke(false);
+    }
+  }
   function navigate(next) {
     setFeedback("");
+    setConfirmRevoke(false);
     setPage(next);
+    if (next === "account") void loadAccount();
   }
   function update(field, value) {
     const next = { ...preferences, [field]: value };
@@ -86,8 +122,8 @@ export default function AccountMenu({ role, userId, onLogout, onRefresh, onHisto
       </> : <div className="rf-menu-content">
         {page === "settings" && rows(common.flatMap(([, items]) => items))}
         {page === "finance" && rows(finance[role] || finance.requester)}
-        {page === "account" && <><p>Account type: {role === "runner" ? "Runner" : "Requester"}</p><p>To change your registered account information, use account support when available. Profile editing is not enabled here.</p><button type="button" onClick={() => navigate("privacy")}>Password & security</button></>}
-        {page === "privacy" && <><p>Keep your password and delivery codes private. Sign out on shared devices.</p><p>Use the existing password recovery flow to reset your password and invalidate previous sessions.</p><a href="/forgot-password">Password recovery</a><button type="button" onClick={onLogout}>Sign out</button><p>Account retirement is not available from this screen.</p></>}
+        {page === "account" && <>{accountState === "loading" && <p role="status">Loading account…</p>}{accountState === "error" && <><p role="alert">Unable to load your account.</p><button type="button" onClick={loadAccount}>Try again</button></>}{accountState === "ready" && account && <dl className="rf-account-details"><dt>Registered email</dt><dd>{account.email}</dd><dt>Account type</dt><dd>{account.role === "runner" ? "Runner" : "Requester"}</dd><dt>Status</dt><dd>{account.accountStatus}</dd><dt>Member since</dt><dd>{new Date(account.createdAt).toLocaleDateString()}</dd></dl>}<p>Registered email changes require a verified account update process; editing is not enabled here.</p><button type="button" onClick={() => navigate("privacy")}>Password & security</button></>}
+        {page === "privacy" && <><p>Keep your password and delivery codes private. Sign out on shared devices.</p><p>Use the existing password recovery flow to reset your password and invalidate previous sessions.</p><a href="/forgot-password">Password recovery</a><button type="button" onClick={onLogout}>Sign out of this device</button><button type="button" disabled={revoking} onClick={() => setConfirmRevoke(true)}>Sign out everywhere</button>{confirmRevoke && <div role="group" aria-label="Confirm sign out everywhere"><p>This will invalidate all current sign-in sessions, including this one. You will need to sign in again.</p><button type="button" disabled={revoking} onClick={revokeAllSessions}>{revoking ? "Signing out…" : "Confirm sign out everywhere"}</button><button type="button" disabled={revoking} onClick={() => setConfirmRevoke(false)}>Cancel</button></div>}<p>Account retirement is not available from this screen.</p></>}
         {page === "appearance" && <><p>Appearance settings apply to this Menu on this device.</p><label className="rf-menu-control">Theme<select value={preferences.theme} onChange={e => update("theme",e.target.value)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></>}
         {page === "accessibility" && <><p>These preferences apply to this Menu on this device.</p>{toggle("largeText","Larger text")}{toggle("contrast","Enhanced contrast")}{toggle("reduceMotion","Reduced motion")}</>}
         {page === "location" && <><p>Location access is controlled by your browser. Review site permissions in your browser settings. Turning off location may affect location-dependent features.</p>{onRefresh && <button type="button" onClick={onRefresh}>Refresh runs</button>}</>}
