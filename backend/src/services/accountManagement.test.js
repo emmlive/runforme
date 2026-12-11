@@ -8,7 +8,7 @@ test("account read is scoped to active authenticated identity and safe fields", 
   const service = createAccountManagement({ prisma: { user: { findFirst: async (args) => { query = args; return account; } } } });
   assert.deepEqual(await service.getAccount(7), account);
   assert.deepEqual(query.where, { id: 7, accountStatus: "active" });
-  assert.deepEqual(Object.keys(query.select).sort(), ["accountStatus","createdAt","email","id","role"]);
+  assert.deepEqual(Object.keys(query.select).sort(), ["accountStatus","createdAt","displayName","email","id","role"]);
 });
 test("missing or retired account is not returned", async () => {
   const service = createAccountManagement({ prisma: { user: { findFirst: async () => null } } });
@@ -29,4 +29,32 @@ test("persistence errors propagate instead of reporting successful account opera
   const service = createAccountManagement({ prisma: { user: { findFirst: failure, updateMany: failure } } });
   await assert.rejects(service.getAccount(7), /fixture database unavailable/);
   await assert.rejects(service.revokeSessions(7), /fixture database unavailable/);
+});
+
+test("profile update trims private display name and only updates authenticated active account", async () => {
+  let query;
+  const account = { id: 7, displayName: "Sample name" };
+  const service = createAccountManagement({ prisma: { user: {
+    updateMany: async args => { query = args; return { count: 1 }; },
+    findFirst: async () => account
+  } } });
+  assert.deepEqual(await service.updateDisplayName(7, { displayName: " Sample name " }), { account });
+  assert.deepEqual(query, { where: { id: 7, accountStatus: "active" }, data: { displayName: "Sample name" } });
+});
+test("profile update rejects additional fields and invalid display names without database access", async () => {
+  const service = createAccountManagement({ prisma: { user: { updateMany: async () => { throw new Error("Unexpected write"); } } } });
+  for (const input of [null, [], {}, { displayName: 123 }, { displayName: "x".repeat(81) }, { displayName: "a\nb" }, { displayName: "a", id: 8 }, { displayName: "a", role: "admin" }]) {
+    assert.deepEqual(await service.updateDisplayName(7, input), { error: "invalid_profile" });
+  }
+});
+test("blank display name removes saved name", async () => {
+  const service = createAccountManagement({ prisma: { user: {
+    updateMany: async args => { assert.deepEqual(args.data, { displayName: null }); return { count: 1 }; },
+    findFirst: async () => ({ id: 7, displayName: null })
+  } } });
+  assert.deepEqual(await service.updateDisplayName(7, { displayName: " " }), { account: { id: 7, displayName: null } });
+});
+test("profile update fails closed for unavailable accounts", async () => {
+  const service = createAccountManagement({ prisma: { user: { updateMany: async () => ({ count: 0 }) } } });
+  assert.deepEqual(await service.updateDisplayName(7, { displayName: "Sample" }), { error: "account_unavailable" });
 });
