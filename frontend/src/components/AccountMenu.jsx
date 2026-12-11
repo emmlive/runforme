@@ -1,0 +1,107 @@
+import { useState } from "react";
+import "./AccountMenu.css";
+
+const INVITE_URL = "https://runforme-frontend.onrender.com";
+const common = [
+  ["Account", [["account", "Manage RUNFORME account"], ["privacy", "Privacy & security"]]],
+  ["General", [["accessibility", "Accessibility"], ["appearance", "Display & appearance"], ["location", "Location preferences"]]],
+];
+const finance = {
+  requester: [["payment", "Payment methods"], ["history", "My runs & receipts"]],
+  runner: [["earnings", "Earnings & payout information"], ["tax", "Tax information"]],
+};
+const support = [["Refer friends", "refer"], ["Resources", "resources"], ["Help center", "help"], ["Safety center", "safety"], ["Legal & privacy", "legal"]];
+const titles = Object.fromEntries([...common.flatMap(([, rows]) => rows), ...finance.requester, ...finance.runner, ...support.map(([label, id]) => [id, label])]);
+
+function preferenceKey(userId) {
+  return Number.isInteger(userId) && userId > 0 ? "runforme:menu:preferences:" + userId : null;
+}
+function readPreferences(key) {
+  const defaults = { theme: "system", largeText: false, contrast: false, reduceMotion: false };
+  if (!key) return defaults;
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) || "{}");
+    return {
+      theme: ["system", "light", "dark"].includes(stored.theme) ? stored.theme : "system",
+      largeText: stored.largeText === true,
+      contrast: stored.contrast === true,
+      reduceMotion: stored.reduceMotion === true,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export default function AccountMenu({ role, userId, onLogout, onRefresh, onHistory, onEarnings }) {
+  const [page, setPage] = useState("menu");
+  const key = preferenceKey(userId);
+  const [preferences, setPreferences] = useState(() => readPreferences(key));
+  const [feedback, setFeedback] = useState("");
+  function navigate(next) {
+    setFeedback("");
+    setPage(next);
+  }
+  function update(field, value) {
+    const next = { ...preferences, [field]: value };
+    setPreferences(next);
+    try {
+      if (!key) throw new Error("No account key");
+      localStorage.setItem(key, JSON.stringify(next));
+      setFeedback("Saved on this device.");
+    } catch {
+      setFeedback("Applied for this visit; storage unavailable.");
+    }
+  }
+  async function copyInvite() {
+    try {
+      await navigator.clipboard.writeText(INVITE_URL);
+      setFeedback("Invitation link copied.");
+    } catch {
+      setFeedback("Copy unavailable. Select and copy the link below.");
+    }
+  }
+  const rows = (items) => items.map(([id, label]) => <button className="rf-menu-row" type="button" key={id} onClick={() => navigate(id)}><span>{label}</span><span aria-hidden="true">›</span></button>);
+  const toggle = (field, label) => <label className="rf-menu-control"><span>{label}</span><input type="checkbox" checked={preferences[field]} onChange={e => update(field, e.target.checked)} /></label>;
+  return (
+    <section aria-label="RUNFORME account menu" className="rf-account-menu" data-theme={preferences.theme} data-large={preferences.largeText} data-contrast={preferences.contrast} data-reduced-motion={preferences.reduceMotion}>
+      <header className="rf-menu-header">
+        <img src="/brand/runforme-logo.png" alt="RUNFORME" />
+        {page !== "menu" && <button className="rf-menu-back" type="button" onClick={() => navigate("menu")}>← Menu</button>}
+        <h2>{page === "menu" ? "Menu" : titles[page] || "Settings"}</h2>
+        <p>{role === "runner" ? "Runner" : "Requester"} account</p>
+      </header>
+      {page === "menu" ? <>
+        <div className="rf-menu-quick">
+          <button type="button" onClick={() => navigate("settings")}>Settings</button>
+          <button type="button" onClick={() => navigate("finance")}>Wallet</button>
+          <button type="button" onClick={() => navigate("help")}>Help</button>
+        </div>
+        {common.map(([label, items]) => <div className="rf-menu-group" key={label}><h3>{label}</h3>{rows(items)}</div>)}
+        <div className="rf-menu-group"><h3>Finances</h3>{rows(finance[role] || finance.requester)}</div>
+        <div className="rf-menu-group"><h3>Explore & support</h3>{rows(support.map(([label,id]) => [id,label]))}</div>
+        <div className="rf-menu-group">
+          {onRefresh && <button className="rf-menu-row" type="button" onClick={onRefresh}>Refresh runs</button>}
+          <button className="rf-menu-row rf-menu-signout" type="button" onClick={onLogout}>Sign out</button>
+        </div>
+      </> : <div className="rf-menu-content">
+        {page === "settings" && rows(common.flatMap(([, items]) => items))}
+        {page === "finance" && rows(finance[role] || finance.requester)}
+        {page === "account" && <><p>Account type: {role === "runner" ? "Runner" : "Requester"}</p><p>To change your registered account information, use account support when available. Profile editing is not enabled here.</p><button type="button" onClick={() => navigate("privacy")}>Password & security</button></>}
+        {page === "privacy" && <><p>Keep your password and delivery codes private. Sign out on shared devices.</p><p>Use the existing password recovery flow to reset your password and invalidate previous sessions.</p><a href="/forgot-password">Password recovery</a><button type="button" onClick={onLogout}>Sign out</button><p>Account retirement is not available from this screen.</p></>}
+        {page === "appearance" && <><p>Appearance settings apply to this Menu on this device.</p><label className="rf-menu-control">Theme<select value={preferences.theme} onChange={e => update("theme",e.target.value)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></>}
+        {page === "accessibility" && <><p>These preferences apply to this Menu on this device.</p>{toggle("largeText","Larger text")}{toggle("contrast","Enhanced contrast")}{toggle("reduceMotion","Reduced motion")}</>}
+        {page === "location" && <><p>Location access is controlled by your browser. Review site permissions in your browser settings. Turning off location may affect location-dependent features.</p>{onRefresh && <button type="button" onClick={onRefresh}>Refresh runs</button>}</>}
+        {page === "history" && <><p>Review existing run details and available receipt information.</p>{onHistory && <button type="button" onClick={onHistory}>Open My Runs</button>}</>}
+        {page === "payment" && <p>Payment details are handled by the existing secure checkout when available. Saved payment method management is not available here. Never enter card details in Menu or support messages.</p>}
+        {page === "earnings" && <><p>Review earnings and payout status in the existing Earnings area. This Menu does not initiate any financial transactions.</p>{onEarnings && <button type="button" onClick={onEarnings}>Open Earnings</button>}</>}
+        {page === "tax" && <p>Tax document availability depends on eligibility and the payment provider. Do not submit tax identifiers or banking details here. Consult a qualified tax professional for personal tax questions.</p>}
+        {page === "refer" && <><p>Share RUNFORME with friends. No referral reward is promised.</p><label>Invitation link<input readOnly value={INVITE_URL} onFocus={e => e.target.select()} /></label><button type="button" onClick={copyInvite}>Copy invitation link</button></>}
+        {page === "resources" && <><h3>Getting started</h3><p>Use Home to review your current run. Check run details and status before confirming completion.</p><button type="button" onClick={() => navigate("safety")}>Safety guidelines</button></>}
+        {page === "help" && <><h3>Can't access your account?</h3><p>Use password recovery for your registered email.</p><a href="/forgot-password">Password recovery</a><h3>Run status not updating?</h3><p>Check your connection and refresh your runs.</p>{onRefresh && <button type="button" onClick={onRefresh}>Refresh runs</button>}<p>A dedicated support contact has not yet been configured.</p></>}
+        {page === "safety" && <><p>Use only authorized tasks. Keep personal credentials and delivery codes private, and confirm handoff before completion. Do not proceed with an unsafe task. For immediate danger, contact local emergency services.</p></>}
+        {page === "legal" && <p>Published terms and privacy policy links must be confirmed before launch. This screen is not a substitute for those policies.</p>}
+        {feedback && <p role="status">{feedback}</p>}
+      </div>}
+    </section>
+  );
+}
