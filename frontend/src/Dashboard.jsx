@@ -631,6 +631,20 @@ export default function Dashboard({ user, onLogout }) {
   const isMobile = useIsMobile();
 
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
+  const historyHeadingRef = useRef(null);
+  const pendingHistoryFocus = useRef(false);
+  useEffect(() => {
+    if (desktopMenuOpen || isMobile || !pendingHistoryFocus.current) return;
+    const heading = historyHeadingRef.current;
+    if (!heading) return;
+    pendingHistoryFocus.current = false;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [desktopMenuOpen, isMobile]);
+  function openDesktopHistory() {
+    pendingHistoryFocus.current = true;
+    setDesktopMenuOpen(false);
+  }
   const [role, setRole] = useState(null);
   const [runs, setRuns] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1127,7 +1141,7 @@ return (
       ) : desktopMenuOpen ? (
         <div>
           <Button onClick={() => setDesktopMenuOpen(false)}>Back to dashboard</Button>
-          <AccountMenu key={user?.id} role="requester" userId={user?.id} onRefresh={fetchRuns} onLogout={handleLogout} onHistory={() => setDesktopMenuOpen(false)} />
+          <AccountMenu key={user?.id} role="requester" userId={user?.id} onRefresh={fetchRuns} onLogout={handleLogout} onHistory={openDesktopHistory} />
         </div>
       ) : (
         <>
@@ -1789,7 +1803,7 @@ return (
         </section>
 
         <section className="run-requester-surface run-requester-surface--completed">
-          <h2 className="run-requester-heading" style={{ fontSize: 22, marginBottom: 14, color: "#0f172a" }}>
+          <h2 ref={historyHeadingRef} tabIndex={-1} className="run-requester-heading" style={{ fontSize: 22, marginBottom: 14, color: "#0f172a" }}>
             Completed Runs
           </h2>
 
