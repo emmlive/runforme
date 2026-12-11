@@ -206,6 +206,18 @@ router.get("/account", auth, async (req, res) => {
   }
 });
 
+router.patch("/account", auth, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const result = await accountManagement.updateDisplayName(req.user.id, req.body);
+    if (result.error === "invalid_profile") return res.status(400).json({ error: "Enter a display name of up to 80 characters." });
+    if (result.error === "account_unavailable") return res.status(401).json({ error: "Account unavailable" });
+    return res.json({ account: result.account });
+  } catch {
+    return res.status(500).json({ error: "Unable to save account" });
+  }
+});
+
 router.post("/account/revoke-sessions", auth, async (req, res) => {
   res.set("Cache-Control", "no-store");
   try {
