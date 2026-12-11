@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { applyPreferences, clearAppliedPreferences, preferenceKey, readPreferences } from "./lib/accountPreferences";
 import { Elements } from "@stripe/react-stripe-js";
 import { stripePromise } from "./lib/stripe";
 import { installAuthSession401Handler } from "./lib/authSession";
@@ -60,6 +61,32 @@ export default function App() {
       },
     });
   }, []);
+  const accountId = user?.id;
+  useEffect(() => {
+    const root = document.documentElement;
+    const key = preferenceKey(accountId);
+    if (!key) {
+      clearAppliedPreferences(root);
+      return;
+    }
+    function refresh(event) {
+      if (event?.type === "storage" && event.key !== null && event.key !== key) return;
+      if (event?.type === "runforme:preferences" && event.detail?.key === key) {
+        applyPreferences(root, event.detail.preferences);
+        return;
+      }
+      try { applyPreferences(root, readPreferences(key, window.localStorage)); }
+      catch { applyPreferences(root, {}); }
+    }
+    refresh();
+    window.addEventListener("storage", refresh);
+    window.addEventListener("runforme:preferences", refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("runforme:preferences", refresh);
+      clearAppliedPreferences(root);
+    };
+  }, [accountId]);
   const [loading] = useState(false);
   ////////////////////////////////////////////////////////
   // INITIAL SESSION IS DERIVED SYNCHRONOUSLY ABOVE.
