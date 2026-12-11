@@ -3,6 +3,7 @@ import { apiRequest } from "./api/client";
 import { classifyTransientFailure } from "./lib/transientFailure.js";
 import { socket } from "./lib/socket"; // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ shared socket (FIX)
 import LiveMap from "./components/LiveMap";
+import AccountMenu from "./components/AccountMenu";
 import {
   RunnerCommandCenter,
   RunnerPulseSheet,
@@ -1787,9 +1788,7 @@ export default function RunnerDashboard({ user, onLogout }) {
               ))}
             </>
           ) : (
-            <p>
-              Menu settings are not available in this checkpoint. Use Home to return to your run dashboard.
-            </p>
+            <AccountMenu key={user?.id} role="runner" userId={user?.id} onLogout={onLogout} onRefresh={fetchRuns} onEarnings={() => setMobileSection("earnings")} />
           )}
 
           <button type="button" onClick={() => setMobileSection("home")}>Return to Home</button>
