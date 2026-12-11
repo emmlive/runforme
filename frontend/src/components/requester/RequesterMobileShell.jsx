@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import { Button, Card, StatusPill } from "../ui";
 import "./RequesterMobileShell.css";
+import AccountMenu from "../AccountMenu";
 
 const DESTINATIONS = [
   { id: "home", label: "Home", icon: "⌂" },
@@ -194,6 +195,7 @@ export default function RequesterMobileShell({
   approvingManualReview = false,
   onRefresh,
   onLogout,
+  userId,
 }) {
   const [destination, setDestination] = useState("home");
   const [runsTab, setRunsTab] = useState("active");
@@ -329,13 +331,7 @@ export default function RequesterMobileShell({
         )}
 
         {destination === "menu" && (
-          <section className="requester-mobile-destination" aria-label="Requester menu">
-            <div className="requester-mobile-destination__heading"><p className="requester-mobile-eyebrow">Menu</p><h1>Keep things simple.</h1></div>
-            <div className="requester-mobile-menu-list">
-              <button type="button" onClick={onRefresh}>Refresh runs <span>↻</span></button>
-              <button type="button" onClick={onLogout}>Sign out <span>→</span></button>
-            </div>
-          </section>
+          <AccountMenu key={userId} role="requester" userId={userId} onRefresh={onRefresh} onLogout={onLogout} onHistory={() => navigate("runs")} />
         )}
       </main>
 
