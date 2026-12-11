@@ -6,6 +6,7 @@ import { RequesterMobileShell, RequesterRunOverview } from "./components/request
 import "./components/requester/RequesterDashboardPolish.css";
 import { Button, Card } from "./components/ui";
 import PaymentPage from "./pages/PaymentPage";
+import AccountMenu from "./components/AccountMenu";
 import { classifyTransientFailure } from "./lib/transientFailure.js";
 import "./requester-run-form.css";
 // RUN-UI-1G-CHECKPOINT-4: requester dashboard visual polish only.
@@ -624,11 +625,12 @@ function RunDetailPanel({
 }
 
 
-export default function Dashboard({ onLogout }) {
+export default function Dashboard({ user, onLogout }) {
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
   const isMobile = useIsMobile();
 
+  const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
   const [role, setRole] = useState(null);
   const [runs, setRuns] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1120,7 +1122,13 @@ return (
           approvingManualReview={approvingManualReview}
           onRefresh={fetchRuns}
           onLogout={handleLogout}
+          userId={user?.id}
         />
+      ) : desktopMenuOpen ? (
+        <div>
+          <Button onClick={() => setDesktopMenuOpen(false)}>Back to dashboard</Button>
+          <AccountMenu key={user?.id} role="requester" userId={user?.id} onRefresh={fetchRuns} onLogout={handleLogout} onHistory={() => setDesktopMenuOpen(false)} />
+        </div>
       ) : (
         <>
       {/* RUN-UI-1C-CHECKPOINT-6: extracted requester run overview presentation. */}
@@ -1149,7 +1157,8 @@ return (
             </p>
           </div>
 
-          <div style={{ display: "flex", gap: 10 }}>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <Button onClick={() => setDesktopMenuOpen(true)}>Menu</Button>
             <button
               onClick={fetchRuns}
               style={{
