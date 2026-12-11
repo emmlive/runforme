@@ -160,7 +160,13 @@ function createSecureSocketDelivery({
     }
   }
 
-  async function deliver(room, event, payload) {
+  async function deliver(room, event, payload, control = {}) {
+    const expired = () =>
+      control.signal?.aborted === true ||
+      (
+        Number.isFinite(control.deadline) &&
+        Date.now() >= control.deadline
+      );
     const target = parseRoom(room);
 
     const result = {
@@ -181,6 +187,9 @@ function createSecureSocketDelivery({
     }
 
     for (const socket of sockets) {
+      if (expired()) {
+        return { ...result, failed: true };
+      }
       const identity = socket.data?.identity;
 
       try {
@@ -190,6 +199,10 @@ function createSecureSocketDelivery({
             target.kind,
             target.id
           );
+
+        if (expired()) {
+          return { ...result, failed: true };
+        }
 
         if (authorizedRoom !== room) {
           result.denied += 1;
@@ -216,6 +229,10 @@ function createSecureSocketDelivery({
             safePayload
           );
 
+        if (expired()) {
+          return { ...result, failed: true };
+        }
+
         if (!permitted) {
           result.denied += 1;
           continue;
@@ -229,6 +246,10 @@ function createSecureSocketDelivery({
             target.id
           );
 
+        if (expired()) {
+          return { ...result, failed: true };
+        }
+
         if (currentRoom !== room) {
           result.denied += 1;
           await removeRecipient(socket, room);
@@ -241,6 +262,10 @@ function createSecureSocketDelivery({
         ) {
           result.denied += 1;
           continue;
+        }
+
+        if (expired()) {
+          return { ...result, failed: true };
         }
 
         socket.emit(event, safePayload);
@@ -262,6 +287,7 @@ function createSecureSocketEmitter(
   {
     maxPendingPerRoom = 32,
     maxPendingTotal = 256,
+    deliveryTimeoutMs = 5000,
     reportFailure = (code) =>
       console.warn("[secure-socket]", code),
   } = {}
@@ -272,7 +298,10 @@ function createSecureSocketEmitter(
     !Number.isSafeInteger(maxPendingPerRoom) ||
     maxPendingPerRoom < 1 ||
     !Number.isSafeInteger(maxPendingTotal) ||
-    maxPendingTotal < 1
+    maxPendingTotal < 1 ||
+    !Number.isSafeInteger(deliveryTimeoutMs) ||
+    deliveryTimeoutMs < 1 ||
+    deliveryTimeoutMs > 60000
   ) {
     throw new Error("Invalid secure emitter configuration");
   }
@@ -326,34 +355,69 @@ function createSecureSocketEmitter(
 
           const current = entry.tail
             .catch(() => undefined)
-            .then(() =>
-              delivery.deliver(room, event, payload)
-            )
-            .then((result) => {
-              if (result?.failed) {
-                report("delivery_failure");
-              }
+            .then(async () => {
+              const controller = new AbortController();
+              const deadline =
+                Date.now() + deliveryTimeoutMs;
 
-              return result;
-            })
-            .catch(() => {
-              report("delivery_failure");
+              let timer;
 
-              return {
+              const failure = () => ({
                 delivered: 0,
                 denied: 0,
                 failed: true,
-              };
-            })
-            .finally(() => {
-              entry.pending -= 1;
-              pendingTotal -= 1;
+              });
 
-              if (
-                entry.pending === 0 &&
-                queues.get(room) === entry
-              ) {
-                queues.delete(room);
+              const work = Promise.resolve()
+                .then(() =>
+                  delivery.deliver(room, event, payload, {
+                    signal: controller.signal,
+                    deadline,
+                  })
+                )
+                .then((result) => {
+                  if (controller.signal.aborted) {
+                    return failure();
+                  }
+
+                  if (result?.failed) {
+                    report("delivery_failure");
+                  }
+
+                  return result;
+                })
+                .catch(() => {
+                  if (!controller.signal.aborted) {
+                    report("delivery_failure");
+                  }
+
+                  return failure();
+                })
+                .finally(() => {
+                  // Unfinished work retains its capacity slot.
+                  entry.pending -= 1;
+                  pendingTotal -= 1;
+
+                  if (
+                    entry.pending === 0 &&
+                    queues.get(room) === entry
+                  ) {
+                    queues.delete(room);
+                  }
+                });
+
+              const timeout = new Promise((resolve) => {
+                timer = setTimeout(() => {
+                  controller.abort();
+                  report("delivery_timeout");
+                  resolve(failure());
+                }, deliveryTimeoutMs);
+              });
+
+              try {
+                return await Promise.race([work, timeout]);
+              } finally {
+                clearTimeout(timer);
               }
             });
 
