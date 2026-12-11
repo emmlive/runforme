@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { apiRequest } from "../api/client";
 import "./AccountMenu.css";
+import { defaultPreferences, preferenceKey, readPreferences } from "../lib/accountPreferences";
 
 const INVITE_URL = "https://runforme-frontend.onrender.com";
 const common = [
@@ -14,29 +15,10 @@ const finance = {
 const support = [["Refer friends", "refer"], ["Resources", "resources"], ["Help center", "help"], ["Safety center", "safety"], ["Legal & privacy", "legal"]];
 const titles = Object.fromEntries([...common.flatMap(([, rows]) => rows), ...finance.requester, ...finance.runner, ...support.map(([label, id]) => [id, label])]);
 
-function preferenceKey(userId) {
-  return Number.isInteger(userId) && userId > 0 ? "runforme:menu:preferences:" + userId : null;
-}
-function readPreferences(key) {
-  const defaults = { theme: "system", largeText: false, contrast: false, reduceMotion: false };
-  if (!key) return defaults;
-  try {
-    const stored = JSON.parse(localStorage.getItem(key) || "{}");
-    return {
-      theme: ["system", "light", "dark"].includes(stored.theme) ? stored.theme : "system",
-      largeText: stored.largeText === true,
-      contrast: stored.contrast === true,
-      reduceMotion: stored.reduceMotion === true,
-    };
-  } catch {
-    return defaults;
-  }
-}
-
 export default function AccountMenu({ role, userId, onLogout, onRefresh, onHistory, onEarnings }) {
   const [page, setPage] = useState("menu");
   const key = preferenceKey(userId);
-  const [preferences, setPreferences] = useState(() => readPreferences(key));
+  const [preferences, setPreferences] = useState(() => readPreferences(key, localStorage));
   const [feedback, setFeedback] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
@@ -103,6 +85,7 @@ export default function AccountMenu({ role, userId, onLogout, onRefresh, onHisto
   function update(field, value) {
     const next = { ...preferences, [field]: value };
     setPreferences(next);
+    if (key) window.dispatchEvent(new CustomEvent("runforme:preferences", { detail: { key, preferences: next } }));
     try {
       if (!key) throw new Error("No account key");
       localStorage.setItem(key, JSON.stringify(next));
@@ -146,11 +129,11 @@ export default function AccountMenu({ role, userId, onLogout, onRefresh, onHisto
         {page === "settings" && rows(common.flatMap(([, items]) => items))}
         {page === "finance" && rows(finance[role] || finance.requester)}
         {page === "account" && <>{accountState === "loading" && <p role="status">Loading account…</p>}{accountState === "error" && <><p role="alert">Unable to load your account.</p><button type="button" onClick={loadAccount}>Try again</button></>}{accountState === "ready" && account && <dl className="rf-account-details"><dt>Registered email</dt><dd>{account.email}</dd><dt>Account type</dt><dd>{account.role === "runner" ? "Runner" : "Requester"}</dd><dt>Status</dt><dd>{account.accountStatus}</dd><dt>Member since</dt><dd>{new Date(account.createdAt).toLocaleDateString()}</dd></dl>}<form className="rf-menu-profile-form" onSubmit={saveProfile}><label>Private account display name<input value={displayName} maxLength={80} autoComplete="off" disabled={accountState !== "ready" || savingProfile} onChange={e => setDisplayName(e.target.value)} /></label><button type="submit" disabled={accountState !== "ready" || savingProfile}>{savingProfile ? "Saving…" : "Save display name"}</button></form><p>Your display name is stored with your account and is not shown to other users. Leave it blank to remove it. Registered email changes require a verified account update process.</p><button type="button" onClick={() => navigate("privacy")}>Password & security</button></>}
-        {page === "privacy" && <><p>Keep your password and delivery codes private. Sign out on shared devices.</p><p>Use the existing password recovery flow to reset your password and invalidate previous sessions.</p><a href="/forgot-password">Password recovery</a><button type="button" onClick={onLogout}>Sign out of this device</button><button type="button" disabled={revoking} onClick={() => setConfirmRevoke(true)}>Sign out everywhere</button>{confirmRevoke && <div role="group" aria-label="Confirm sign out everywhere"><p>This will invalidate all current sign-in sessions, including this one. You will need to sign in again.</p><button type="button" disabled={revoking} onClick={revokeAllSessions}>{revoking ? "Signing out…" : "Confirm sign out everywhere"}</button><button type="button" disabled={revoking} onClick={() => setConfirmRevoke(false)}>Cancel</button></div>}<h3>Account closure &amp; data</h3><p>Account closure requires a review of existing runs and retained records. Self-service closure is not currently available. Closing an account is different from signing out or deleting local preferences.</p><button type="button" onClick={() => { try { if (!key) throw new Error("No account key"); localStorage.removeItem(key); const defaults = readPreferences(key); setPreferences(defaults);  setFeedback("Menu preferences cleared on this device. Your account and run history have not been deleted."); } catch { setFeedback("Unable to clear saved preferences on this device."); } }}>Clear saved Menu preferences</button></>}
+        {page === "privacy" && <><p>Keep your password and delivery codes private. Sign out on shared devices.</p><p>Use the existing password recovery flow to reset your password and invalidate previous sessions.</p><a href="/forgot-password">Password recovery</a><button type="button" onClick={onLogout}>Sign out of this device</button><button type="button" disabled={revoking} onClick={() => setConfirmRevoke(true)}>Sign out everywhere</button>{confirmRevoke && <div role="group" aria-label="Confirm sign out everywhere"><p>This will invalidate all current sign-in sessions, including this one. You will need to sign in again.</p><button type="button" disabled={revoking} onClick={revokeAllSessions}>{revoking ? "Signing out…" : "Confirm sign out everywhere"}</button><button type="button" disabled={revoking} onClick={() => setConfirmRevoke(false)}>Cancel</button></div>}<h3>Account closure &amp; data</h3><p>Account closure requires a review of existing runs and retained records. Self-service closure is not currently available. Closing an account is different from signing out or deleting local preferences.</p><button type="button" onClick={() => { try { if (!key) throw new Error("No account key"); localStorage.removeItem(key); const defaults = { ...defaultPreferences }; setPreferences(defaults); window.dispatchEvent(new CustomEvent("runforme:preferences", { detail: { key, preferences: defaults } }));  setFeedback("Menu preferences cleared on this device. Your account and run history have not been deleted."); } catch { setFeedback("Unable to clear saved preferences on this device."); } }}>Clear saved Menu preferences</button></>}
         {page === "notifications" && <><h3>Run updates</h3><p>In-app run status updates are part of the current service. Account security and recovery messages cannot be disabled from this Menu.</p><h3>Optional notifications</h3><p>No configurable promotional, push or SMS notification preferences have been connected. Browser notification permissions can be reviewed in your browser settings.</p></>}
         {page === "payout" && <><p>Review existing payout account status in Earnings. This screen does not collect bank details or initiate payouts.</p>{onEarnings && <button type="button" onClick={onEarnings}>Review Earnings</button>}</>}
         {page === "appearance" && <><p>Appearance settings apply to this Menu on this device.</p><label className="rf-menu-control">Theme<select value={preferences.theme} onChange={e => update("theme",e.target.value)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></>}
-        {page === "accessibility" && <><p>These preferences apply to this Menu on this device.</p>{toggle("largeText","Larger text")}{toggle("contrast","Enhanced contrast")}{toggle("reduceMotion","Reduced motion")}</>}
+        {page === "accessibility" && <><p>Reduced motion and stronger keyboard focus apply across the signed-in app. Larger text and enhanced contrast also apply in the Menu; some dashboard text uses fixed sizes.</p>{toggle("largeText","Larger text")}{toggle("contrast","Enhanced contrast")}{toggle("reduceMotion","Reduced motion")}</>}
         {page === "location" && <><p>Location access is controlled by your browser. Review site permissions in your browser settings. Turning off location may affect location-dependent features.</p>{onRefresh && <button type="button" onClick={onRefresh}>Refresh runs</button>}</>}
         {page === "history" && <><p>Review existing run details and available receipt information.</p>{onHistory && <button type="button" onClick={onHistory}>Open My Runs</button>}</>}
         {page === "payment" && <p>Payment details are handled by the existing secure checkout when available. Saved payment method management is not available here. Never enter card details in Menu or support messages.</p>}
