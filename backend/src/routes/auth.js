@@ -3,6 +3,9 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 
 const prisma = require("../config/db");
+const auth = require("../middleware/auth");
+const { createAccountManagement } = require("../services/accountManagement");
+const accountManagement = createAccountManagement({ prisma });
 const { validatePassword } = require("../services/passwordPolicy");
 const { createPasswordRecoveryService } = require("../services/passwordRecovery");
 const { recoveryDelivery } = require("../services/recoveryDelivery");
@@ -189,6 +192,28 @@ router.post("/reset-password", async (req, res) => {
   } catch (err) {
     console.error("Reset password error");
     return res.status(400).json({ error: INVALID_RESET_RESPONSE });
+  }
+});
+
+router.get("/account", auth, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const account = await accountManagement.getAccount(req.user.id);
+    if (!account) return res.status(401).json({ error: "Account unavailable" });
+    return res.json({ account });
+  } catch {
+    return res.status(500).json({ error: "Unable to load account" });
+  }
+});
+
+router.post("/account/revoke-sessions", auth, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const revoked = await accountManagement.revokeSessions(req.user.id);
+    if (!revoked) return res.status(401).json({ error: "Account unavailable" });
+    return res.json({ revoked: true });
+  } catch {
+    return res.status(500).json({ error: "Unable to revoke sessions" });
   }
 });
 
