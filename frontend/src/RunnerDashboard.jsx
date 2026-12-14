@@ -2501,6 +2501,8 @@ return (
 
           .runner-mobile-section-sheet {
             display: block;
+            width: calc(100% - 28px);
+            min-width: 0;
             margin: 0 14px 18px;
             padding: 16px;
             border: 1px solid rgba(148, 163, 184, 0.2);
