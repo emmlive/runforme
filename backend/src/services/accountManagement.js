@@ -27,6 +27,21 @@ function createAccountManagement({ prisma }) {
     const account = await getAccount(userId);
     return account ? { account } : { error: "account_unavailable" };
   }
-  return { getAccount, revokeSessions, updateDisplayName };
+  async function getClosureRequest(userId) {
+    const user = await prisma.user.findFirst({
+      where: { id: userId, accountStatus: "active" },
+      select: { closureRequestedAt: true },
+    });
+    return user ? { requestedAt: user.closureRequestedAt } : null;
+  }
+  async function setClosureRequest(userId, requested) {
+    // Only record or cancel a request. Never retire an account here.
+    await prisma.user.updateMany({
+      where: { id: userId, accountStatus: "active", closureRequestedAt: requested ? null : { not: null } },
+      data: { closureRequestedAt: requested ? new Date() : null },
+    });
+    return getClosureRequest(userId);
+  }
+  return { getAccount, revokeSessions, updateDisplayName, getClosureRequest, setClosureRequest };
 }
 module.exports = { createAccountManagement };
