@@ -19,7 +19,16 @@ test("stored preferences use the requested account key", () => {
 test("root application and sign-out cleanup preserve unrelated attributes", () => {
   const root = { dataset: { unrelated: "yes" } };
   applyPreferences(root, { theme: "dark", largeText: true, contrast: true, reduceMotion: true });
-  assert.deepEqual(root.dataset, { unrelated: "yes", rfTheme: "dark", rfLarge: "true", rfContrast: "true", rfReducedMotion: "true" });
+  assert.deepEqual(root.dataset, { unrelated: "yes", rfTheme: "dark", rfLarge: "true", rfContrast: "true", rfReducedMotion: "true", rfKeepRunNotices: "false" });
   clearAppliedPreferences(root);
   assert.deepEqual(root.dataset, { unrelated: "yes" });
+});
+
+test("notice duration is opt-in and account scoped", () => {
+  assert.equal(normalizePreferences({ keepRunNotices: "true" }).keepRunNotices, false);
+  const root = { dataset: {} };
+  applyPreferences(root, { keepRunNotices: true });
+  assert.equal(root.dataset.rfKeepRunNotices, "true");
+  clearAppliedPreferences(root);
+  assert.equal(root.dataset.rfKeepRunNotices, undefined);
 });
