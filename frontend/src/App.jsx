@@ -71,7 +71,8 @@ export default function App() {
     }
     function refresh(event) {
       if (event?.type === "storage" && event.key !== null && event.key !== key) return;
-      if (event?.type === "runforme:preferences" && event.detail?.key === key) {
+      if (event?.type === "runforme:preferences") {
+        if (event.detail?.key !== key) return;
         applyPreferences(root, event.detail.preferences);
         return;
       }
