@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "../api/client";
 import "./AccountMenu.css";
 import { defaultPreferences, preferenceKey, readPreferences } from "../lib/accountPreferences";
@@ -18,7 +18,19 @@ const titles = Object.fromEntries([...common.flatMap(([, rows]) => rows), ...fin
 export default function AccountMenu({ role, userId, onLogout, onRefresh, onHistory, onEarnings }) {
   const [page, setPage] = useState("menu");
   const key = preferenceKey(userId);
-  const [preferences, setPreferences] = useState(() => readPreferences(key, localStorage));
+  const [preferences, setPreferences] = useState(() => {
+    try { return readPreferences(key, window.localStorage); }
+    catch { return { ...defaultPreferences }; }
+  });
+  useEffect(() => {
+    function sync(event) {
+      if (event.key !== null && event.key !== key) return;
+      try { setPreferences(readPreferences(key, window.localStorage)); }
+      catch { setPreferences({ ...defaultPreferences }); }
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [key]);
   const [feedback, setFeedback] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
@@ -28,7 +40,10 @@ export default function AccountMenu({ role, userId, onLogout, onRefresh, onHisto
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const revokeLock = useRef(false);
+  const loadLock = useRef(false);
   async function loadAccount() {
+    if (loadLock.current || profileLock.current) return;
+    loadLock.current = true;
     setAccountState("loading");
     setAccount(null);
     try {
@@ -39,6 +54,8 @@ export default function AccountMenu({ role, userId, onLogout, onRefresh, onHisto
       setAccountState("ready");
     } catch {
       setAccountState("error");
+    } finally {
+      loadLock.current = false;
     }
   }
   async function saveProfile(event) {
