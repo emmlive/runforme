@@ -214,12 +214,12 @@ function RunCard({ run, completed = false, selected = false, onSelect }) {
         }}
       >
         <div style={{ padding: 12, background: "#f8fafc", borderRadius: 12 }}>
-          <div style={{ fontSize: 12, color: "#64748b", fontWeight: 700 }}>Payout</div>
+          <div style={{ fontSize: 12, color: "var(--rf-dashboard-muted, #64748b)" }}>Payout</div>
           <div style={{ marginTop: 4, fontWeight: 800 }}>${run.payout}</div>
         </div>
 
         <div style={{ padding: 12, background: "#f8fafc", borderRadius: 12 }}>
-          <div style={{ fontSize: 12, color: "#64748b", fontWeight: 700 }}>
+          <div style={{ fontSize: 12, color: "var(--rf-dashboard-muted, #64748b)" }}>
             Assigned Runner
           </div>
           <div style={{ marginTop: 4, fontWeight: 800 }}>
@@ -228,12 +228,12 @@ function RunCard({ run, completed = false, selected = false, onSelect }) {
         </div>
 
         <div style={{ padding: 12, background: "#f8fafc", borderRadius: 12 }}>
-          <div style={{ fontSize: 12, color: "#64748b", fontWeight: 700 }}>Payment</div>
+          <div style={{ fontSize: 12, color: "var(--rf-dashboard-muted, #64748b)" }}>Payment</div>
           <div style={{ marginTop: 4, fontWeight: 800 }}>{paymentText}</div>
         </div>
 
         <div style={{ padding: 12, background: "#f8fafc", borderRadius: 12 }}>
-          <div style={{ fontSize: 12, color: "#64748b", fontWeight: 700 }}>Created</div>
+          <div style={{ fontSize: 12, color: "var(--rf-dashboard-muted, #64748b)" }}>Created</div>
           <div style={{ marginTop: 4, fontWeight: 800 }}>{formatDate(run.createdAt)}</div>
         </div>
       </div>
@@ -1084,11 +1084,12 @@ export default function Dashboard({ user, onLogout }) {
   ];
 
 return (
-    <div
+    <div className="rf-requester-dashboard"
       style={{
         padding: isMobile ? 16 : 32,
         fontFamily: "Inter, system-ui, sans-serif",
-        background: "#f8fafc",
+        background: "var(--rf-dashboard-canvas, #f8fafc)",
+        color: "var(--rf-dashboard-ink, #0f172a)",
         minHeight: "100vh",
       }}
     >
@@ -1172,8 +1173,8 @@ return (
           }}
         >
           <div>
-            <h1 style={{ margin: 0, fontSize: 42, color: "#0f172a" }}>RunForMe</h1>
-            <p style={{ marginTop: 8, color: "#64748b" }}>
+            <h1 style={{ margin: 0, fontSize: 42, color: "var(--rf-dashboard-ink, #0f172a)" }}>RunForMe</h1>
+            <p style={{ marginTop: 8, color: "var(--rf-dashboard-muted, #64748b)" }}>
               Requester command center {role ? `- ${role}` : ""}
             </p>
           </div>
@@ -1236,22 +1237,22 @@ return (
             marginBottom: 28,
           }}
         >
-          <div style={{ background: "white", borderRadius: 16, padding: 18 }}>
-            <div className="run-requester-heading" style={{ color: "#64748b", fontWeight: 700 }}>Active Runs</div>
+          <div style={{ background: "var(--rf-dashboard-surface, white)", borderRadius: 16, padding: 18 }}>
+            <div className="run-requester-heading" style={{ color: "var(--rf-dashboard-muted, #64748b)" }}>Active Runs</div>
             <div style={{ fontSize: 30, fontWeight: 900, marginTop: 6 }}>
               {activeRuns.length}
             </div>
           </div>
 
-          <div style={{ background: "white", borderRadius: 16, padding: 18 }}>
-            <div style={{ color: "#64748b", fontWeight: 700 }}>Completed</div>
+          <div style={{ background: "var(--rf-dashboard-surface, white)", borderRadius: 16, padding: 18 }}>
+            <div style={{ color: "var(--rf-dashboard-muted, #64748b)" }}>Completed</div>
             <div style={{ fontSize: 30, fontWeight: 900, marginTop: 6 }}>
               {completedRuns.length}
             </div>
           </div>
 
-          <div style={{ background: "white", borderRadius: 16, padding: 18 }}>
-            <div style={{ color: "#64748b", fontWeight: 700 }}>Total Payout</div>
+          <div style={{ background: "var(--rf-dashboard-surface, white)", borderRadius: 16, padding: 18 }}>
+            <div style={{ color: "var(--rf-dashboard-muted, #64748b)" }}>Total Payout</div>
             <div style={{ fontSize: 30, fontWeight: 900, marginTop: 6 }}>
               ${runs.reduce((sum, run) => sum + Number(run.payout || 0), 0)}
             </div>
@@ -1781,7 +1782,7 @@ return (
 
 
         <section style={{ marginBottom: 34 }}>
-          <h2 style={{ fontSize: 22, marginBottom: 14, color: "#0f172a" }}>
+          <h2 style={{ fontSize: 22, marginBottom: 14, color: "var(--rf-dashboard-ink, #0f172a)" }}>
             Active Runs
           </h2>
 
@@ -1811,7 +1812,7 @@ return (
         </section>
 
         <section className="run-requester-surface run-requester-surface--completed">
-          <h2 ref={historyHeadingRef} tabIndex={-1} className="run-requester-heading" style={{ fontSize: 22, marginBottom: 14, color: "#0f172a" }}>
+          <h2 ref={historyHeadingRef} tabIndex={-1} className="run-requester-heading" style={{ fontSize: 22, marginBottom: 14, color: "var(--rf-dashboard-ink, #0f172a)" }}>
             Completed Runs
           </h2>
 
