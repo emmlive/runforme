@@ -1,0 +1,57 @@
+/* Scoped appearance: neutral dashboard chrome only. Operational panels retain contrast. */
+:root[data-rf-theme="dark"] .rf-requester-dashboard,
+:root[data-rf-theme="dark"] .runner-command-center {
+  --rf-dashboard-canvas: #101b2d;
+  --rf-dashboard-surface: #19283d;
+  --rf-dashboard-ink: #f1f5f9;
+  --rf-dashboard-muted: #b8c7d9;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-rf-theme="system"] .rf-requester-dashboard,
+  :root[data-rf-theme="system"] .runner-command-center {
+  --rf-dashboard-canvas: #101b2d;
+  --rf-dashboard-surface: #19283d;
+  --rf-dashboard-ink: #f1f5f9;
+  --rf-dashboard-muted: #b8c7d9;
+  }
+}
+:root[data-rf-theme="light"] .runner-command-center {
+  --rf-dashboard-canvas: #f8fafc;
+  --rf-dashboard-surface: #fff;
+  --rf-dashboard-ink: #0f172a;
+  --rf-dashboard-muted: #475569;
+}
+.rf-requester-dashboard .requester-command-shell--dashboard::before {
+  background: var(--rf-dashboard-canvas, #f8fafc);
+}
+.rf-requester-dashboard .requester-mission-summary,
+.rf-requester-dashboard .requester-trust-timeline,
+.rf-requester-dashboard .requester-run-list,
+.runner-command-center {
+  background: var(--rf-dashboard-surface, #fff);
+  color: var(--rf-dashboard-ink, #0f172a);
+}
+.rf-requester-dashboard .requester-mission-summary__metric,
+.rf-requester-dashboard .requester-trust-timeline__item,
+.rf-requester-dashboard .requester-run-list__item {
+  background: var(--rf-dashboard-canvas, #f8fafc);
+}
+.rf-requester-dashboard :is(.requester-command-shell__kicker,.requester-mission-summary__metric-value,.requester-run-list__title,.requester-run-list__item-title) {
+  color: var(--rf-dashboard-ink, #0f172a);
+}
+.rf-requester-dashboard :is(.requester-command-shell__note,.requester-mission-summary__eyebrow,.requester-mission-summary__copy,.requester-mission-summary__metric-label,.requester-trust-timeline__copy,.requester-trust-timeline__item-copy,.requester-run-list__item-detail,.requester-run-list__empty) {
+  color: var(--rf-dashboard-muted, #64748b);
+}
+.runner-command-center :is(.runner-command-center__title,.runner-status-summary__title,.runner-trust-checklist__title,.runner-run-card__title,.runner-status-summary__metric-value,.runner-run-card__footer-value,.runner-trust-checklist__label) {
+  color: var(--rf-dashboard-ink, #0f172a);
+}
+.runner-command-center :is(.runner-command-center__note,.runner-status-summary__subtitle,.runner-trust-checklist__note,.runner-run-card__meta,.runner-run-card__detail,.runner-status-summary__metric-label,.runner-run-card__footer-label) {
+  color: var(--rf-dashboard-muted, #64748b);
+}
+.runner-command-center :is(.runner-command-center__action-status-panel,.runner-command-center__focused-run-section,.runner-command-center__trust-checklist-section,.runner-status-summary,.runner-trust-checklist,.runner-run-card) {
+  background: var(--rf-dashboard-surface, #fff);
+}
+.runner-command-center :is(.runner-status-summary__metric,.runner-run-card__footer-item) {
+  background: var(--rf-dashboard-canvas, #f8fafc);
+}
+.runner-command-center::before,.runner-command-center .runner-run-card::before { background: none; }
