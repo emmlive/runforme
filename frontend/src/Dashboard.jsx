@@ -676,15 +676,15 @@ export default function Dashboard({ user, onLogout }) {
     clearTimeout(noticeTimer.current);
     setNotification(null);
   };
-  const showNotice = (type, message) => {
+  const showNotice = useCallback((type, message) => {
     clearTimeout(noticeTimer.current);
     setNotification({ type, message });
     if (document.documentElement.dataset.rfKeepRunNotices !== "true") {
       noticeTimer.current = setTimeout(() => setNotification(null), type === "error" ? 4000 : 3000);
     }
-  };
+  }, []);
   const showSuccess = (message) => showNotice("success", message);
-  const showError = (message) => showNotice("error", message);
+  const showError = useCallback((message) => showNotice("error", message), [showNotice]);
 
   const fetchRuns = useCallback(async () => {
     if (!token) return;
@@ -709,7 +709,7 @@ export default function Dashboard({ user, onLogout }) {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, showError]);
 
   useEffect(() => {
     if (!token) {
