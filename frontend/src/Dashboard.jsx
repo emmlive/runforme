@@ -670,15 +670,21 @@ export default function Dashboard({ user, onLogout }) {
   const approvingManualReviewRef = useRef(null);
   const authorizingHoldRef = useRef(null);
 
-  const showSuccess = (message) => {
-    setNotification({ type: "success", message });
-    setTimeout(() => setNotification(null), 3000);
+  const noticeTimer = useRef(null);
+  useEffect(() => () => clearTimeout(noticeTimer.current), []);
+  const dismissNotice = () => {
+    clearTimeout(noticeTimer.current);
+    setNotification(null);
   };
-
-  const showError = (message) => {
-    setNotification({ type: "error", message });
-    setTimeout(() => setNotification(null), 4000);
+  const showNotice = (type, message) => {
+    clearTimeout(noticeTimer.current);
+    setNotification({ type, message });
+    if (document.documentElement.dataset.rfKeepRunNotices !== "true") {
+      noticeTimer.current = setTimeout(() => setNotification(null), type === "error" ? 4000 : 3000);
+    }
   };
+  const showSuccess = (message) => showNotice("success", message);
+  const showError = (message) => showNotice("error", message);
 
   const fetchRuns = useCallback(async () => {
     if (!token) return;
@@ -1111,6 +1117,7 @@ return (
           completedRuns={requesterCommandHistoryRuns}
           selectedRun={selectedRunId ? selectedRun : requesterCommandActiveRun}
           notification={notification}
+          onDismissNotice={dismissNotice}
           form={{
             newRun,
             setNewRun,
@@ -1217,6 +1224,7 @@ return (
             }}
           >
             {notification.message}
+            <button type="button" onClick={dismissNotice} style={{ marginLeft: 12 }}>Dismiss</button>
           </div>
         )}
 
