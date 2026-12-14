@@ -8,7 +8,8 @@ const dashboardSource = readFileSync(dashboardPath, "utf8");
 
 function getFetchRunsSlice() {
   const startMarker = "const fetchRuns = useCallback(async () => {";
-  const endMarker = "}, [token]);";
+  // Match the callback's own closing dependency list, not a fixed list of identifiers.
+  const endPattern = /^  \},\s*\[([^\]\r\n]*)\]\);/m;
 
   const start = dashboardSource.indexOf(startMarker);
 
@@ -18,18 +19,13 @@ function getFetchRunsSlice() {
     "Dashboard must retain the canonical fetchRuns requester read function"
   );
 
-  const end = dashboardSource.indexOf(endMarker, start);
-
-  assert.notEqual(
-    end,
-    -1,
-    "Dashboard fetchRuns must retain its token dependency boundary"
-  );
-
-  return dashboardSource.slice(
-    start,
-    end + endMarker.length
-  );
+  const body = dashboardSource.slice(start);
+  const end = endPattern.exec(body);
+  assert.ok(end, "Dashboard fetchRuns must retain its callback boundary");
+  const dependencies = end[1].split(",").map(value => value.trim());
+  assert.ok(dependencies.includes("token"), "Dashboard fetchRuns must depend on token");
+  assert.ok(dependencies.includes("showError"), "Dashboard fetchRuns must depend on its stable error callback");
+  return body.slice(0, end.index + end[0].length);
 }
 
 test("requester read failures use the shared safe transient-failure classifier", () => {
