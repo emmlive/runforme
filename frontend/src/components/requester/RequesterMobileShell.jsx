@@ -187,6 +187,7 @@ export default function RequesterMobileShell({
   completedRuns = [],
   selectedRun = null,
   notification = null,
+  onDismissNotice,
   form,
   onSelectRun,
   onAuthorizeHold,
@@ -228,8 +229,9 @@ export default function RequesterMobileShell({
       <Header onMenu={() => navigate("menu")} />
 
       {notification && (
-        <div className={`requester-mobile-notification requester-mobile-notification--${notification.type}`} role="status">
+        <div className={`requester-mobile-notification requester-mobile-notification--${notification.type}`} role={notification.type === "error" ? "alert" : "status"}>
           {notification.message}
+          {onDismissNotice && <button type="button" onClick={onDismissNotice}>Dismiss</button>}
         </div>
       )}
 
