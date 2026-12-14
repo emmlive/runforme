@@ -9,7 +9,7 @@ const dashboardSource = readFileSync(dashboardPath, "utf8");
 function getFetchRunsSlice() {
   const startMarker = "const fetchRuns = useCallback(async () => {";
   // Match the callback's own closing dependency list, not a fixed list of identifiers.
-  const endPattern = /^  \},\s*\[([^\]\r\n]*)\]\);/m;
+  const endPattern = /^ {2}\},\s*\[([^\]\r\n]*)\]\);/m;
 
   const start = dashboardSource.indexOf(startMarker);
 
