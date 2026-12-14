@@ -229,4 +229,29 @@ router.post("/account/revoke-sessions", auth, async (req, res) => {
   }
 });
 
+router.get("/account/closure-request", auth, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const closure = await accountManagement.getClosureRequest(req.user.id);
+    if (!closure) return res.status(401).json({ error: "Account unavailable" });
+    return res.json({ closure });
+  } catch {
+    return res.status(500).json({ error: "Unable to load closure request" });
+  }
+});
+
+router.post("/account/closure-request", auth, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!req.body || Object.keys(req.body).length !== 1 || typeof req.body.requested !== "boolean") {
+    return res.status(400).json({ error: "Explicit closure request or cancellation required" });
+  }
+  try {
+    const closure = await accountManagement.setClosureRequest(req.user.id, req.body.requested);
+    if (!closure) return res.status(401).json({ error: "Account unavailable" });
+    return res.json({ closure });
+  } catch {
+    return res.status(500).json({ error: "Unable to update closure request" });
+  }
+});
+
 module.exports = router;
