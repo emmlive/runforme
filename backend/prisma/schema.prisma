@@ -16,6 +16,7 @@ model User {
   password       String
   role           String   // "requester" | "runner"
   createdAt      DateTime @default(now())
+  closureRequestedAt DateTime?
   sessionVersion Int      @default(0)
   accountStatus  String   @default("active") // "active" | "retired"
 
