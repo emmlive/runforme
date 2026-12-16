@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RUNFORME</string>
+    <string name="title_activity_main">RUNFORME</string>
+    <string name="package_name">co.runforme.app</string>
+    <string name="custom_url_scheme">co.runforme.app</string>
+</resources>
