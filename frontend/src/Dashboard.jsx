@@ -1,3 +1,5 @@
+import { clearSessionToken, invalidateSessionOn401 } from "./lib/sessionStore.js";
+import { getSessionToken } from "./lib/sessionStore.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
@@ -627,7 +629,7 @@ function RunDetailPanel({
 
 export default function Dashboard({ user, onLogout }) {
   const navigate = useNavigate();
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   const isMobile = useIsMobile();
 
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
@@ -694,6 +696,7 @@ export default function Dashboard({ user, onLogout }) {
         headers: { Authorization: `Bearer ${token}` },
       });
 
+      if (await invalidateSessionOn401(response.status, token)) return;
       const data = await response.json();
 
       if (!response.ok || data.success === false) {
@@ -722,8 +725,10 @@ export default function Dashboard({ user, onLogout }) {
       setRole(decoded.role);
       fetchRuns();
     } catch {
-      localStorage.removeItem("token");
-      navigate("/");
+      void clearSessionToken().then(
+        () => navigate("/")
+      ).catch(() => {});
+
       return;
     }
 
@@ -809,6 +814,7 @@ export default function Dashboard({ user, onLogout }) {
         }),
       });
 
+      if (await invalidateSessionOn401(response.status, token)) return;
       const data = await response.json();
 
       if (!response.ok || data.success === false) {
@@ -879,6 +885,7 @@ export default function Dashboard({ user, onLogout }) {
         headers: { Authorization: `Bearer ${token}` },
       });
 
+      if (await invalidateSessionOn401(response.status, token)) return;
       const data = await response.json();
 
       if (!response.ok || data.success === false) {
@@ -939,6 +946,7 @@ export default function Dashboard({ user, onLogout }) {
         headers: { Authorization: `Bearer ${token}` },
       });
 
+      if (await invalidateSessionOn401(response.status, token)) return;
       const data = await response.json();
 
       if (!response.ok || data.success === false) {
@@ -994,6 +1002,7 @@ export default function Dashboard({ user, onLogout }) {
         headers: { Authorization: `Bearer ${token}` },
       });
 
+      if (await invalidateSessionOn401(response.status, token)) return;
       const data = await response.json();
 
       if (!response.ok || data.success === false) {
@@ -1025,9 +1034,10 @@ export default function Dashboard({ user, onLogout }) {
       return;
     }
 
-    localStorage.removeItem("token");
-    localStorage.removeItem("role");
-    navigate("/");
+    void clearSessionToken().then(() => {
+      localStorage.removeItem("role");
+      navigate("/");
+    }).catch(() => {});
   };
 
     // RUN-UI-1C-CHECKPOINT-4: display-only requester Command Center data.

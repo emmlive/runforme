@@ -1,14 +1,15 @@
+import { saveSessionToken } from "../lib/sessionStore.js";
 import { apiRequest } from "./client";
 
 export async function login(payload) {
   const data = await apiRequest("/api/auth/login", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 
   // 🔥 STORE TOKEN (CRITICAL FIX)
   if (data.token) {
-    localStorage.setItem("token", data.token);
+    await saveSessionToken(data.token);
   }
 
   // OPTIONAL (useful later)
@@ -22,6 +23,6 @@ export async function login(payload) {
 export function register(payload) {
   return apiRequest("/api/auth/register", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }

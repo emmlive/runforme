@@ -1,4 +1,7 @@
+import { clearSessionToken } from "./lib/sessionStore.js";
+import { getSessionToken } from "./lib/sessionStore.js";
 import { useEffect, useState } from "react";
+import { jwtDecode } from "jwt-decode";
 import { applyPreferences, clearAppliedPreferences, preferenceKey, readPreferences } from "./lib/accountPreferences";
 import { Elements } from "@stripe/react-stripe-js";
 import { stripePromise } from "./lib/stripe";
@@ -18,24 +21,15 @@ import RunnerDashboard from "./RunnerDashboard";
 
 function decodeToken(token) {
   try {
-    const payload = token.split(".")[1];
-    const decoded = JSON.parse(atob(payload));
-
-
-    return decoded;
-  } catch (err) {
-    console.error("Invalid token:", err);
+    return jwtDecode(token);
+  } catch {
     return null;
   }
 }
 
 export default function App() {
   const [user, setUser] = useState(() => {
-    if (typeof localStorage === "undefined") {
-      return null;
-    }
-
-    const token = localStorage.getItem("token");
+    const token = getSessionToken();
 
     if (!token) {
       return null;
@@ -61,6 +55,26 @@ export default function App() {
       },
     });
   }, []);
+  const [sessionState, setSessionState] =
+    useState(null);
+
+  useEffect(() => {
+    function onSessionState(event) {
+      setUser(null);
+      setSessionState(event.detail?.state ?? null);
+    }
+
+    window.addEventListener(
+      "runforme:session-state",
+      onSessionState
+    );
+
+    return () => window.removeEventListener(
+      "runforme:session-state",
+      onSessionState
+    );
+  }, []);
+
   const accountId = user?.id;
   useEffect(() => {
     const root = document.documentElement;
@@ -92,14 +106,34 @@ export default function App() {
   ////////////////////////////////////////////////////////
   // INITIAL SESSION IS DERIVED SYNCHRONOUSLY ABOVE.
   ////////////////////////////////////////////////////////
-  function handleLogout() {
-    localStorage.removeItem("token");
-    setUser(null);
+  async function handleLogout() {
+    try {
+      await clearSessionToken();
+      setUser(null);
+    } catch {
+      setUser(null);
+      setSessionState("error");
+    }
   }
 
   ////////////////////////////////////////////////////////
   // â³ LOADING STATE
   ////////////////////////////////////////////////////////
+
+  if (sessionState === "clearing") {
+    return <p role="status">Signing out...</p>;
+  }
+
+  if (sessionState === "error") {
+    return (
+      <div role="alert">
+        <p>Unable to clear the saved session safely.</p>
+        <button type="button" onClick={handleLogout}>
+          Retry secure sign out
+        </button>
+      </div>
+    );
+  }
 
   if (window.location.pathname === "/signup") {
     return <SignUp />;

@@ -1,10 +1,11 @@
+import { getSessionToken, invalidateSessionOn401 } from "./lib/sessionStore.js";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5050";
 
 export default function AdminGovernance() {
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   const navigate = useNavigate();
 
   const [metrics, setMetrics] = useState(null);
@@ -17,12 +18,14 @@ export default function AdminGovernance() {
         const metricsRes = await fetch(`${API}/api/admin/audit/metrics`, {
           headers: { Authorization: `Bearer ${token}` },
         });
+        if (await invalidateSessionOn401(metricsRes.status, token)) return;
         const metricsData = await metricsRes.json();
         if (metricsData.success) setMetrics(metricsData.metrics);
 
         const logsRes = await fetch(`${API}/api/admin/audit`, {
           headers: { Authorization: `Bearer ${token}` },
         });
+        if (await invalidateSessionOn401(logsRes.status, token)) return;
         const logsData = await logsRes.json();
         if (logsData.success) setLogs(logsData.logs);
       } catch {
@@ -39,6 +42,7 @@ export default function AdminGovernance() {
     const res = await fetch(`${API}/api/admin/audit/verify`, {
       headers: { Authorization: `Bearer ${token}` },
     });
+    if (await invalidateSessionOn401(res.status, token)) return;
     const data = await res.json();
     alert(data.integrity || data.error);
   };
@@ -48,6 +52,7 @@ export default function AdminGovernance() {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
     });
+    if (await invalidateSessionOn401(res.status, token)) return;
     const data = await res.json();
     alert(data.success ? "Anchored Successfully" : data.error);
   };
@@ -57,6 +62,7 @@ export default function AdminGovernance() {
       headers: { Authorization: `Bearer ${token}` },
     });
 
+    if (await invalidateSessionOn401(res.status, token)) return;
     const blob = await res.blob();
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");

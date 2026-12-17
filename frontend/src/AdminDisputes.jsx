@@ -1,10 +1,11 @@
+import { getSessionToken, invalidateSessionOn401 } from "./lib/sessionStore.js";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5050";
 
 export default function AdminDisputes() {
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   const navigate = useNavigate();
 
   const [disputes, setDisputes] = useState([]);
@@ -17,6 +18,7 @@ export default function AdminDisputes() {
         headers: { Authorization: `Bearer ${token}` },
       });
 
+      if (await invalidateSessionOn401(res.status, token)) return;
       const data = await res.json();
       if (data.success) {
         setDisputes(data.disputes);
@@ -45,6 +47,7 @@ export default function AdminDisputes() {
         body: JSON.stringify({ action }),
       });
 
+      if (await invalidateSessionOn401(res.status, token)) return;
       const data = await res.json();
 
       if (!res.ok) {

@@ -253,3 +253,26 @@ test("App wires the stale-session helper into lifecycle cleanup", () => {
     "App lifecycle must return interceptor cleanup/eject behavior"
   );
 });
+
+test("late Axios 401 and unauthenticated login failure preserve a newer session", async () => {
+  const { installAuthSession401Handler } = await loadAuthSession();
+  const axiosInstance = createAxiosDouble();
+  const storage = createStorageDouble("current-session");
+  let expired = 0;
+  installAuthSession401Handler({ axiosInstance, storage, onSessionExpired() { expired++; } });
+  const reject = axiosInstance.getRejectedHandler();
+  for (const headers of [{ Authorization: "Bearer old-session" }, {}]) {
+    const error = new Error("unauthorized");
+    error.response = { status: 401 };
+    error.config = { headers };
+    await assert.rejects(() => reject(error), /unauthorized/);
+  }
+  assert.equal(storage.getToken(), "current-session");
+  assert.equal(expired, 0);
+  const current = new Error("unauthorized");
+  current.response = { status: 401 };
+  current.config = { headers: { Authorization: "Bearer current-session" } };
+  await assert.rejects(() => reject(current), /unauthorized/);
+  assert.equal(storage.getToken(), null);
+  assert.equal(expired, 1);
+});

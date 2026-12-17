@@ -1,3 +1,5 @@
+import { saveSessionToken } from "./lib/sessionStore.js";
+import { getSessionToken } from "./lib/sessionStore.js";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import AuthLayout from "./components/auth/AuthLayout";
@@ -14,7 +16,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getSessionToken();
 
     if (token) {
       window.location.href = "/";
@@ -48,7 +50,7 @@ export default function Login() {
         throw new Error("No token received");
       }
 
-      localStorage.setItem("token", res.data.token);
+      await saveSessionToken(res.data.token);
       window.location.href = "/";
     } catch {
       setError("Login failed. Check credentials.");

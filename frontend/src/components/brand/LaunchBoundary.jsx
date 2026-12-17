@@ -1,3 +1,4 @@
+import { getSessionToken } from "../../lib/sessionStore.js";
 import { useEffect, useState } from "react";
 import LaunchSplash from "./LaunchSplash";
 
@@ -5,7 +6,7 @@ const LAUNCH_DURATION_MS = 3500;
 
 function hasStoredSessionToken() {
   try {
-    return Boolean(window.localStorage.getItem("token"));
+    return Boolean(getSessionToken());
   } catch {
     return false;
   }
